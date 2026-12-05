@@ -1,3 +1,15 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Local scratch / tooling state — never part of the game build
+.game-design-art/
+.gdmcp/
+_combat_test_out.txt
+
+# Godot atomic-write temp files (e.g. ~libterrain...dll~RF1234.TMP)
+~*
+*.TMP
+
+# Duplicate greybox the editor re-creates at root after the move to levels/
+/World.tscn
