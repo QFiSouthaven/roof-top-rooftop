@@ -1,0 +1,43 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pm"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_pm")
+
+[node name="CenterPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -100.0
+offset_right = 150.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="CenterPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="ResumeBtn" type="Button" parent="CenterPanel/VBox"]
+layout_mode = 2
+text = "Resume Duel"
+
+[node name="QuitBtn" type="Button" parent="CenterPanel/VBox"]
+layout_mode = 2
+text = "Quit to Windows"
+
+[connection signal="pressed" from="CenterPanel/VBox/ResumeBtn" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="CenterPanel/VBox/QuitBtn" to="." method="_on_quit_pressed"]

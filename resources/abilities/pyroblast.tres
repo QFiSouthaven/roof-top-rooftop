@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/abilities/ability_data.gd" id="1_ab"]
+
+[resource]
+script = ExtResource("1_ab")
+id = "pyroblast"
+display_name = "Pyroblast"
+key_hint = "2"
+description = "1.2s cast. Massive burst + Burn DoT."
+mana_cost = 22.0
+cooldown = 5.0
+cast_time = 1.2
+triggers_gcd = true
+damage = 48.0
+dot_damage = 6.0
+dot_duration = 4.0
+shield_amount = 0.0
+slow_duration = 0.0
+execute_threshold = 0.0
+projectile_speed = 48.0
+accent_color = Color(1, 0.42, 0.12, 1)

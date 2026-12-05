@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/abilities/ability_data.gd" id="1_ab"]
+
+[resource]
+script = ExtResource("1_ab")
+id = "heroic_leap"
+display_name = "Heroic Leap"
+key_hint = "4"
+description = "Dash rapidly toward your aim direction."
+mana_cost = 15.0
+cooldown = 9.0
+cast_time = 0.0
+triggers_gcd = false
+damage = 0.0
+dot_damage = 0.0
+dot_duration = 0.0
+shield_amount = 0.0
+slow_duration = 0.0
+execute_threshold = 0.0
+projectile_speed = 0.0
+accent_color = Color(1, 0.82, 0.25, 1)

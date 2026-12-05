@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/abilities/ability_data.gd" id="1_ab"]
+
+[resource]
+script = ExtResource("1_ab")
+id = "execute_shot"
+display_name = "Execute"
+key_hint = "6"
+description = "Finisher! Usable below 35% enemy HP."
+mana_cost = 25.0
+cooldown = 8.0
+cast_time = 0.0
+triggers_gcd = true
+damage = 68.0
+dot_damage = 0.0
+dot_duration = 0.0
+shield_amount = 0.0
+slow_duration = 0.0
+execute_threshold = 0.35
+projectile_speed = 75.0
+accent_color = Color(0.95, 0.18, 0.28, 1)

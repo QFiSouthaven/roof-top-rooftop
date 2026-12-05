@@ -1,0 +1,97 @@
+[gd_scene load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/enemy_duelist.gd" id="1_en"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_hc"]
+[ext_resource type="Script" path="res://scripts/components/combat_component.gd" id="3_cc"]
+[ext_resource type="Script" path="res://scripts/components/cover_component.gd" id="4_cov"]
+[ext_resource type="PackedScene" path="res://scenes/combat/projectile.tscn" id="5_proj"]
+[ext_resource type="Material" path="res://assets/materials/mat_enemy_armor.tres" id="6_mat"]
+[ext_resource type="Shader" path="res://assets/shaders/energy_shield.gdshader" id="7_sh"]
+[ext_resource type="Resource" path="res://resources/abilities/arcane_bolt.tres" id="8_a1"]
+[ext_resource type="Resource" path="res://resources/abilities/pyroblast.tres" id="9_a2"]
+[ext_resource type="Resource" path="res://resources/abilities/frost_nova.tres" id="10_a3"]
+[ext_resource type="Resource" path="res://resources/abilities/heroic_leap.tres" id="11_a4"]
+[ext_resource type="Resource" path="res://resources/abilities/arcane_barrier.tres" id="12_a5"]
+[ext_resource type="Resource" path="res://resources/abilities/execute_shot.tres" id="13_a6"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_en"]
+radius = 0.42
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.38
+height = 1.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_pauldron"]
+size = Vector3(0.42, 0.34, 0.46)
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+radius = 0.24
+height = 0.48
+
+[sub_resource type="BoxMesh" id="BoxMesh_gun"]
+size = Vector3(0.14, 0.18, 0.85)
+
+[sub_resource type="SphereMesh" id="SphereMesh_shield"]
+radius = 0.95
+height = 1.9
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shield"]
+render_priority = 0
+shader = ExtResource("7_sh")
+shader_parameter/shield_color = Color(1, 0.32, 0.32, 0.38)
+shader_parameter/pulse_speed = 3.2
+
+[node name="EnemyDuelist" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_en")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_en")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="Torso" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+material_override = ExtResource("6_mat")
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="LeftPauldron" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.46, 1.35, 0)
+material_override = ExtResource("6_mat")
+mesh = SubResource("BoxMesh_pauldron")
+
+[node name="RightPauldron" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, 1.35, 0)
+material_override = ExtResource("6_mat")
+mesh = SubResource("BoxMesh_pauldron")
+
+[node name="Head" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)
+mesh = SubResource("SphereMesh_head")
+
+[node name="Weapon" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.15, -0.45)
+mesh = SubResource("BoxMesh_gun")
+
+[node name="Muzzle" type="Marker3D" parent="VisualRoot/Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+
+[node name="ShieldAura" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+visible = false
+material_override = SubResource("ShaderMaterial_shield")
+mesh = SubResource("SphereMesh_shield")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_hc")
+
+[node name="CombatComponent" type="Node" parent="."]
+script = ExtResource("3_cc")
+abilities = Array[Resource]([ExtResource("8_a1"), ExtResource("9_a2"), ExtResource("10_a3"), ExtResource("11_a4"), ExtResource("12_a5"), ExtResource("13_a6")])
+projectile_scene = ExtResource("5_proj")
+
+[node name="CoverComponent" type="Node" parent="."]
+script = ExtResource("4_cov")

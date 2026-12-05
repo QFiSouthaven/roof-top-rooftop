@@ -1,0 +1,36 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/cover_node.gd" id="1_cov"]
+[ext_resource type="Material" path="res://assets/materials/mat_cover_block.tres" id="2_mat"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c"]
+size = Vector3(3.4, 1.45, 1.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c"]
+size = Vector3(3.4, 1.45, 1.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_trim"]
+size = Vector3(3.46, 0.1, 1.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trim"]
+albedo_color = Color(0.2, 0.72, 1, 1)
+emission_enabled = true
+emission = Color(0.2, 0.72, 1, 1)
+emission_energy_multiplier = 1.6
+
+[node name="CoverBlock" type="StaticBody3D"]
+script = ExtResource("1_cov")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
+shape = SubResource("BoxShape3D_c")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
+material_override = ExtResource("2_mat")
+mesh = SubResource("BoxMesh_c")
+
+[node name="CoverTrim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+material_override = SubResource("StandardMaterial3D_trim")
+mesh = SubResource("BoxMesh_trim")

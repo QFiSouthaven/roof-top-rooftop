@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/abilities/ability_data.gd" id="1_ab"]
+
+[resource]
+script = ExtResource("1_ab")
+id = "arcane_bolt"
+display_name = "Arcane Bolt"
+key_hint = "1"
+description = "Rapid arcane shot. Triggers GCD."
+mana_cost = 8.0
+cooldown = 0.0
+cast_time = 0.0
+triggers_gcd = true
+damage = 22.0
+dot_damage = 0.0
+dot_duration = 0.0
+shield_amount = 0.0
+slow_duration = 0.0
+execute_threshold = 0.0
+projectile_speed = 62.0
+accent_color = Color(0.35, 0.78, 1, 1)

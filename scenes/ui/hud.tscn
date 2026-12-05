@@ -1,0 +1,262 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/floating_combat_text.tscn" id="2_ft"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp"]
+bg_color = Color(0.16, 0.72, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_hp"]
+bg_color = Color(0.84, 0.2, 0.22, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mana"]
+bg_color = Color(0.2, 0.48, 0.94, 1)
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+floating_text_scene = ExtResource("2_ft")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Crosshair" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -12.0
+offset_top = -14.0
+offset_right = 12.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 24
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TopBar" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 16.0
+offset_right = 260.0
+offset_bottom = 54.0
+grow_horizontal = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="Root/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "YOU 0  -  0 OPPONENT"
+
+[node name="TimerLabel" type="Label" parent="Root/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "02:00"
+
+[node name="MatchBanner" type="Label" parent="Root/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "PREPARE"
+
+[node name="UnitFrames" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 64.0
+offset_right = -28.0
+offset_bottom = 160.0
+grow_horizontal = 2
+theme_override_constants/separation = 40
+
+[node name="PlayerFrame" type="PanelContainer" parent="Root/UnitFrames"]
+custom_minimum_size = Vector2(280, 88)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/UnitFrames/PlayerFrame"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Root/UnitFrames/PlayerFrame/VBox"]
+layout_mode = 2
+text = "CHAMPION (YOU)"
+
+[node name="HPBar" type="ProgressBar" parent="Root/UnitFrames/PlayerFrame/VBox"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp")
+max_value = 250.0
+value = 250.0
+show_percentage = false
+
+[node name="ShieldLabel" type="Label" parent="Root/UnitFrames/PlayerFrame/VBox/HPBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "250 / 250"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ManaBar" type="ProgressBar" parent="Root/UnitFrames/PlayerFrame/VBox"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_mana")
+value = 100.0
+show_percentage = false
+
+[node name="Spacer" type="Control" parent="Root/UnitFrames"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TargetFrame" type="PanelContainer" parent="Root/UnitFrames"]
+custom_minimum_size = Vector2(280, 88)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/UnitFrames/TargetFrame"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Root/UnitFrames/TargetFrame/VBox"]
+layout_mode = 2
+text = "ARENA DUELIST (TARGET)"
+horizontal_alignment = 2
+
+[node name="HPBar" type="ProgressBar" parent="Root/UnitFrames/TargetFrame/VBox"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_enemy_hp")
+max_value = 250.0
+value = 250.0
+show_percentage = false
+
+[node name="ShieldLabel" type="Label" parent="Root/UnitFrames/TargetFrame/VBox/HPBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "250 / 250"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterHUD" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -190.0
+offset_right = 180.0
+offset_bottom = -105.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="CastBarBox" type="VBoxContainer" parent="Root/CenterHUD"]
+visible = false
+layout_mode = 2
+
+[node name="CastLabel" type="Label" parent="Root/CenterHUD/CastBarBox"]
+layout_mode = 2
+text = "Pyroblast"
+horizontal_alignment = 1
+
+[node name="CastBar" type="ProgressBar" parent="Root/CenterHUD/CastBarBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+show_percentage = false
+
+[node name="CoverBadge" type="Label" parent="Root/CenterHUD"]
+layout_mode = 2
+text = "EXPOSED (Press C near Cover)"
+horizontal_alignment = 1
+
+[node name="ActionBar" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -92.0
+offset_right = 310.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BottomRight" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -76.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="AmmoLabel" type="Label" parent="Root/BottomRight"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "AMMO: 18 / 18"
+horizontal_alignment = 2
+
+[node name="ControlsHint" type="Label" parent="Root/BottomRight"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "LMB: Shoot | RMB: Peek | C: Cover | 1-6: Abilities"
+horizontal_alignment = 2
+
+[node name="RoundOverlay" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -90.0
+offset_right = 200.0
+offset_bottom = 90.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/RoundOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ResultLabel" type="Label" parent="Root/RoundOverlay/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "YOU WIN THE ROUND"
+horizontal_alignment = 1
+
+[node name="RematchBtn" type="Button" parent="Root/RoundOverlay/VBox"]
+layout_mode = 2
+text = "Next Round / Rematch"
+
+[connection signal="pressed" from="Root/RoundOverlay/VBox/RematchBtn" to="." method="_on_rematch_pressed"]
