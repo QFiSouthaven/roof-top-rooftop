@@ -1,4 +1,29 @@
-# RoofTopRooftop — REPO / GIT findings (2026-12-01)
+# RoofTopRooftop — REPO / GIT findings (2026-12-01, updated 2026-12-05)
+
+## UPDATE 2026-12-05 — supersedes the claims below where they conflict
+
+Everything under "Uncommitted work as of 2026-12-01" is DONE and pushed. `master` advanced
+`ba80643..522c2e9`, local == remote (verified with `git ls-remote origin refs/heads/master`):
+
+| commit | contents |
+|---|---|
+| `4ae630f` | feature-based folder structure (greybox rename + features/, tests/, empty leaves) |
+| `04cebb5` | docs/ — the three RAG documents |
+| `3e499d6` | project.godot MCP addon swap + vendored `addons/godot_mcp/` + .gitignore hardening |
+| `522c2e9` | state doc corrected to record the push |
+
+Corrections to this file's earlier claims:
+- `.gitignore` is no longer just `.godot/` + `/android/`; it now also ignores `.game-design-art/`
+  (207 MB scratch), `.gdmcp/`, `_combat_test_out.txt`, `~*`, `*.TMP` and `/World.tscn`. So the duplicate
+  root greybox can no longer be committed by accident — but it is still on disk and should still be
+  deleted after closing its editor tab.
+- The temp DLL `addons/terrain_3d/bin/~libterrain...dll` was NOT un-tracked: it is tracked and unchanged
+  on disk, so pushing left it alone. `git rm --cached` remains available if wanted.
+- `.editorconfig` corruption is STILL unfixed and deliberately kept OUT of the push (it would add ~925 KB
+  of whitespace to history). It is the only dirty file in the tree: restore with
+  `git checkout -- .editorconfig`, then commit that alone.
+- Git identity is still the global placeholder, so all four new commits also map to GitHub's
+  `invalid-email-address` ghost account. No `gh` CLI on this machine to look up a real one.
 
 Remote: `https://github.com/QFiSouthaven/roof-top-rooftop.git` · branch `master` only · local IN SYNC
 with origin/master (verified by fetch, 0 ahead / 0 behind).
