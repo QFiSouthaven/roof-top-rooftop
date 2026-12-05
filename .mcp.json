@@ -9,7 +9,8 @@
 				"@npgamedev/godot-mcp-server@latest"
 			],
 			"env": {
-				"GODOT_MCP_CONFIG_VERSION": "1"
+				"GODOT_MCP_CONFIG_VERSION": "1",
+				"GODOT_MCP_PROJECT_PATH": "C:/Users/Falki/Documents/roof-top-rooftop"
 			}
 		}
 	}
