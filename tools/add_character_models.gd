@@ -32,7 +32,10 @@ func _initialize() -> void:
 				m.visible = false
 		var model := soldier.instantiate()
 		model.name = "CharacterModel"
-		model.rotation.y = PI  # three.js soldier faces +Z; Godot forward is -Z
+		# No extra rotation: the glTF importer already flips imported models
+		# 180 deg into Godot's -Z-forward convention. Adding PI here made the
+		# soldier face the camera (looked like a backwards camera).
+		model.rotation.y = 0.0
 		vr.add_child(model)
 		model.owner = scene
 		_own_recursive(model, scene)

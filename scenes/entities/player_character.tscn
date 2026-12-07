@@ -2802,8 +2802,10 @@ visible = false
 material_override = SubResource("ShaderMaterial_shield")
 mesh = SubResource("SphereMesh_shield")
 
+[node name="CharacterVisual" type="Node" parent="VisualRoot" unique_id=1956196932]
+script = ExtResource("7_oxx4q")
+
 [node name="CharacterModel" type="Node3D" parent="VisualRoot" unique_id=1648817626 instance=ExtResource("4_1p3yf")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
 [node name="Character" type="Node3D" parent="VisualRoot/CharacterModel" unique_id=736939569]
 transform = Transform3D(0.01, 0, 0, 0, 0, 0.01, 0, -0.01, 0, 0, 0, 0)
@@ -3279,7 +3281,7 @@ skeleton = NodePath("..")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="VisualRoot/CharacterModel" unique_id=88423773]
 libraries/ = SubResource("AnimationLibrary_cgvqb")
 
-[node name="CharacterVisual" type="Node" parent="VisualRoot" unique_id=1956196932]
+[node name="@Node@2" type="Node" parent="VisualRoot" unique_id=1982727796]
 script = ExtResource("7_oxx4q")
 
 [node name="CameraPivot" type="Node3D" parent="." unique_id=2034398070]
