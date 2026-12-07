@@ -23,6 +23,110 @@ button-mash duel. Mode A = FPS/TPS traversal, Mode B = turn-based/mash combat.
    `4ae630f` feature-based folder structure · `04cebb5` docs (this set) · `3e499d6` MCP addon swap +
    .gitignore hardening. Pack size 60 MiB.
 
+## 2026-12-07 — directional locomotion: Mixamo strafes retargeted (the real fix)
+
+Root cause of "gliding on ice" finally named: the soldier shipped with only
+forward Idle/Walk/Run clips, so strafing slid sideways and S moonwalked —
+physics tuning can't fix foot *direction*. User downloaded 6 Mixamo clips
+(FBX, without skin, in place) into `assets/animations/mixamo/`:
+walk_backward/strafe_left/strafe_right (loops 1.40–1.47s), run_backward/
+strafe_left/strafe_right (0.63–0.73s).
+
+- **Wrong turn logged**: the AssetLib "Universal Animation Library" was
+  installed first — it has NO strafe/backward clips and uses a DEF-* rig;
+  fully removed (root Godot/Unity/Unreal folders + assets/animations/
+  universal_lib). AssetLib API search is client-side; can't be queried
+  headlessly.
+- **`tools/integrate_locomotion.gd`** (idempotent): bone names are identical
+  (mixamorig_*) between Mixamo FBX and the soldier, so retarget = derive the
+  soldier's track-path prefix (`Character/Skeleton3D`) from its own clips,
+  copy tracks via `src.copy_track(ti, dst)` (void in 4.7!), rewrite paths,
+  drop 3 tracks/clip for bones the soldier lacks, force LOOP_LINEAR. Saves
+  `assets/animations/retargeted_loco.tres` (Walk_B/L/R, Run_B/L/R).
+- **Runtime wiring, zero .tscn edits**: `CharacterVisual._ensure_loco_library`
+  loads the .tres and `add_animation_library(&"Loco", ...)` (NOT add_library —
+  4.7 names: add_animation_library/has_animation_library). `_directional_clip`
+  picks Loco/<Band>_<F|B|L|R> by dominant velocity axis (1.15x dominance +
+  previous-direction tie-break so W+A doesn't flicker), falls back to the GLB's
+  forward clips when absent. Per-direction design speeds:
+  side_back_walk_design 1.6 / side_back_run_design 4.3 (estimates, tune).
+- `tools/verify_loco_wiring.gd` regression-checks registration: PASS (all 6
+  resolve as Loco/*). `tools/inspect_anim_library.gd` kept for future clips.
+- Enemy duelist gets it free (same rig + CharacterVisual) — its AI strafes now
+  play strafe clips.
+- Verified: smoke **46/0** · headless game run clean · verify tool PASS.
+- GOTCHA LOG: headless `--script` tools — `_ready` fires only after
+  `_initialize` returns (defer queries to process_frame); a script error in
+  `_initialize` skips `quit()` and hangs the run (wrap logic in a helper,
+  always quit); AnimationPlayer library API is add_animation_library /
+  has_animation_library / get_animation_library_list.
+
+## 2026-12-07 — locomotion feel pass 3: slower + weightier (user: "gliding on ice")
+
+User feedback after pass 2: still too fast, character glides like on ice. User
+supplied two reference files as tuning notes (`~/Documents/player.gd`
+Tarkov-style controller, `~/Documents/procedural_skeleton_articulator.gd`) —
+used as NOTES, not installed: the articulator writes bone poses additively over
+rest (would fight the AnimationPlayer clips) and reads Input directly (violates
+the PawnIntent spine).
+
+- **Speeds down** (pawn): move_speed 7.5→4.6, sprint 10.5→6.8, cover strafe
+  4.5→3.6, enemy duelist 6.2→4.6 (parity), sprint FOV push 78→75.
+- **Inertia model replaced** (supersedes pass 2's launch_boost/brake_grace —
+  the grace window was itself a glide): now the notes' time-constant model —
+  velocity step = `accel * inertia_scale * maxf(target_speed,1) * 0.25`, so
+  every gait settles in ~0.35 s regardless of target. `acceleration`/
+  `deceleration` 13, new `weight_ratio` export (0.25; scales all accel,
+  0=light 1=overloaded), air_control 0.35→0.25.
+- **CharacterVisual retuned to the new speeds**: run_threshold 7.0→3.4 (Run
+  plays at normal movement now), walk_design_speed 2.2, lean_ref_speed 6.8.
+  At 4.6/6.8 m/s the gait speed_scale sits ~0.9–1.4 — near 1.0 is where the
+  foot/ground match is forgiving, which is the real anti-ice lever.
+- **World gravity 9.8 → 18** (`physics/3d/default_gravity`, set through the
+  open editor via godot-mcp-toolkit `project_set_setting` so project.godot
+  stays authoritative; user's own call: "the world needs gravity"). Jump
+  apex was ~2 m / 1.3 s hang — floaty. `jump_velocity` 6.2→7.2 keeps a
+  practical ~1.4 m apex with ~0.8 s snappy airtime; landings now reach the
+  squash clamp from normal rooftop falls. Projectiles are linear Area3Ds —
+  unaffected.
+- Tried measuring the clips' true design speeds headlessly (toe-bone sampling
+  via seek-stepping tool) — bone-space values came out implausible in headless
+  (cm-vs-m bone space + seek quirks), tool deleted. Design speeds stay
+  estimates; the exports are the tuning knobs.
+- Verified: `--import` exit 0 · smoke test **46/0** · 240-frame headless run clean.
+
+## 2026-12-07 — locomotion feel pass 2: strafe drag, cover weight, start/stop inertia
+
+Player-feedback pass (feet drag when strafing fast; cover entry should sell body
+weight depending on speed; start/stop felt inertial). Script-only, no tscn edits:
+
+- **Strafe foot-drag fix** (`character_visual.gd`): root cause was the gait
+  `speed_scale` cap of 1.35 against a ~5 m/s design speed — feet cycled for
+  ~6.8 m/s while the body moved at 10.5. Now per-gait DESIGN speeds
+  (`walk/run_design_speed` exports) drive a linear foot-speed match, cap raised
+  to 2.2. The forward-only Idle/Walk/Run set can't animate a strafe, so a
+  velocity-driven lean (roll into lateral, pitch into forward, ~8°/6° max) is
+  applied to `CharacterModel` only — weapon/muzzle/shield markers stay steady.
+- **Cover entry weight** (`cover_component.gd` + pawn): `enter_cover` computes
+  `entry_speed` (velocity component toward the cover) and emits new
+  `impact(entry_speed)` signal. Pawn presents it: trauma² camera shake, squash
+  and a hard stance snap, all speed-scaled; entries below 12% of sprint stay a
+  soft lean-in. Slow vs sprint slam now read differently.
+- **Start/stop inertia** (pawn): `launch_boost` 1.55 + `brake_grace` 0.07 s
+  input buffer + deceleration 40→52; subtle accel-driven camera pitch lag
+  (±0.03 rad) on top of the existing landing kick. *(The boost/grace half was
+  superseded same day by pass 3's time-constant model — the grace window read
+  as ice; the camera pitch lag stays.)*
+- **Cover lateral cleanup**: `get_cover_lateral_movement` now returns a velocity
+  (misleading `delta` param dropped, speed is a `cover_strafe_speed` export) and
+  the pawn ramps it with the same acceleration curve.
+- NOT done: impact/footstep audio (no assets in repo), true cover-entry animation
+  variants (model ships Idle/Walk/Run only — weight is procedural).
+- Tuning knob: `run_design_speed` (5.0) is an assumption about the CC0 soldier's
+  authored cycle; if feet still slip at sprint, adjust in the inspector.
+- Verified: `--import` exit 0 · smoke test **46/0** · 240-frame headless run of
+  arena_world clean (signal wiring exercised in pawn `_ready`).
+
 ## 2026-12-07 (later) — subagent wave: spine step 1 + VFX + dress pass 2 + characters
 
 Three parallel agents + orchestrator work, all verified together (smoke test now
