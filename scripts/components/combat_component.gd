@@ -6,6 +6,12 @@ signal ammo_changed(current_ammo: int, max_ammo: int, reloading: bool)
 signal cast_started(ability_name: String, duration: float)
 signal cast_finished()
 signal cooldown_updated(ability_id: String, remaining: float, total: float)
+signal fired()  # a projectile left the muzzle (drives crosshair kick)
+
+# Gun-feel VFX (cosmetic only, spawned in _spawn_fire_vfx). Preloaded here so
+# no scene wiring is needed in player/enemy .tscn files.
+const MUZZLE_FLASH_SCENE: PackedScene = preload("res://scenes/vfx/muzzle_flash.tscn")
+const TRACER_SCENE: PackedScene = preload("res://scenes/vfx/tracer.tscn")
 
 @export var abilities: Array[AbilityData] = []
 @export var projectile_scene: PackedScene
@@ -193,3 +199,39 @@ func _spawn_projectile(muzzle_pos: Vector3, aim_point: Vector3, dmg: float, spee
 	proj.global_position = muzzle_pos
 	var dir := (aim_point - muzzle_pos).normalized()
 	proj.setup(get_parent(), dir, dmg, speed, is_crit, color, ab)
+	# VFX hook: muzzle_pos is the shooter's Muzzle marker (weapon tip) when the
+	# owner exposes get_muzzle_position(), else chest height — good either way.
+	_spawn_fire_vfx(muzzle_pos, aim_point, dir)
+	fired.emit()
+
+## Muzzle flash + tracer on every successful fire. Purely cosmetic: every step
+## is null-guarded so a missing scene or parent can never break firing.
+func _spawn_fire_vfx(muzzle_pos: Vector3, aim_point: Vector3, dir: Vector3) -> void:
+	var vfx := _get_vfx_root()
+	if not vfx:
+		return
+	if MUZZLE_FLASH_SCENE:
+		var flash := MUZZLE_FLASH_SCENE.instantiate() as Node3D
+		if flash:
+			vfx.add_child(flash)
+			flash.global_position = muzzle_pos + dir * 0.15
+			if dir != Vector3.ZERO:
+				flash.look_at(flash.global_position + dir, Vector3.UP)
+	if TRACER_SCENE:
+		var tracer := TRACER_SCENE.instantiate() as Node3D
+		if tracer and tracer.has_method("setup"):
+			vfx.add_child(tracer)
+			tracer.setup(muzzle_pos + dir * 0.3, aim_point)
+
+## Lazily creates a "Vfx" container under the current scene so transient
+## effects don't clutter the world root.
+func _get_vfx_root() -> Node:
+	var cs := get_tree().current_scene
+	if not cs:
+		return null
+	var root: Node = cs.get_node_or_null(^"Vfx")
+	if not root:
+		root = Node3D.new()
+		root.name = "Vfx"
+		cs.add_child(root)
+	return root

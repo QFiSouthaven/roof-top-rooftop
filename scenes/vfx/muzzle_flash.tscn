@@ -1,0 +1,47 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/muzzle_flash.gd" id="1_mf"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mf"]
+lifetime_randomness = 0.35
+emission_shape = 1
+emission_sphere_radius = 0.04
+direction = Vector3(0, 0, -1)
+spread = 45.0
+initial_velocity_min = 1.5
+initial_velocity_max = 3.5
+gravity = Vector3(0, 0, 0)
+scale_min = 0.4
+scale_max = 1.0
+color = Color(1, 0.78, 0.32, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mf"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.85, 0.4, 1)
+cull_mode = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_mf"]
+material = SubResource("StandardMaterial3D_mf")
+orientation = 0
+size = Vector2(0.16, 0.16)
+
+[node name="MuzzleFlash" type="Node3D"]
+script = ExtResource("1_mf")
+
+[node name="Flash" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 24
+lifetime = 0.1
+one_shot = true
+explosiveness = 1.0
+process_material = SubResource("ParticleProcessMaterial_mf")
+draw_pass_1 = SubResource("QuadMesh_mf")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.7, 0.3, 1)
+light_energy = 3.0
+omni_range = 6.0
+shadow_enabled = false
