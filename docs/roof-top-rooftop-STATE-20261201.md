@@ -23,6 +23,28 @@ button-mash duel. Mode A = FPS/TPS traversal, Mode B = turn-based/mash combat.
    `4ae630f` feature-based folder structure · `04cebb5` docs (this set) · `3e499d6` MCP addon swap +
    .gitignore hardening. Pack size 60 MiB.
 
+## 2026-12-07 — rooftop kit: first 3D art pass (Blender -> Godot pipeline proven)
+
+- 8 modular kit pieces generated parametrically in Blender via bpy (AC unit, water tank,
+  vent box, antenna mast w/ emissive beacon, stair access box, ladder, chain-link fence
+  panel, crate stack), real-world scale, origin bottom-center, each with a `_convcol`
+  collision box + simple PBR materials. Exported through the `godot_bridge` addon to
+  `assets/models/*.glb`; ASSET_MANIFEST.md rows auto-written.
+- `tools/place_rooftop_kit.gd` (headless SceneTree tool, idempotent) dresses
+  `arena_world.tscn` with 29 instances under `RooftopDressing/`, clear of cover lanes
+  and the spawn corridor. Run order: `--import` first, then the tool.
+  **Godot gotcha learned:** `node.owner = scene_root` is REJECTED unless the node is
+  already in the tree ("Owner must be an ancestor") — set owner AFTER `add_child`,
+  or `PackedScene.pack()` silently drops the nodes while `save()` still returns OK.
+- Verified in-game via Win32 `PrintWindow` capture: props render, beacon glows, no
+  scene errors. **Screenshot fallback:** toolkit `runtime_screenshot` fails with
+  AUTH_FAILED ("no token path") until the editor is relaunched; `PrintWindow(hwnd, hdc,
+  PW_RENDERFULLCONTENT=2)` from PowerShell captures the game window even when occluded
+  (game window title: `RoofTopRooftop (DEBUG)`).
+- Editor gotcha: `scene_open` reuses the editor's cached in-memory copy of a scene it
+  already had open — after headless scene edits, use the editor's Revert/Reload prompt,
+  don't trust a re-open.
+
 ## 2026-12-07 — starter-pack zips merged into the architecture
 
 The three root starter zips were surveyed and merged selectively (user chose
