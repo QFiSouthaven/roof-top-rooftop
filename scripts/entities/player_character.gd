@@ -6,6 +6,26 @@ extends CharacterBody3D
 @export var jump_velocity: float = 6.2
 @export var mouse_sensitivity: float = 0.0022
 
+## Locomotion feel (build step 6 groundwork): acceleration curves instead of
+## instant velocity, reduced air control, coyote time + jump buffering, and a
+## subtle speed-scaled head bob. All pawn-side; the PawnIntent contract is
+## untouched.
+@export var acceleration: float = 48.0
+@export var deceleration: float = 40.0
+@export var air_control: float = 0.35
+@export var coyote_time: float = 0.12
+@export var jump_buffer_time: float = 0.12
+@export var bob_amount: float = 0.035
+@export var bob_frequency: float = 1.7
+
+var _coyote_left: float = 0.0
+var _jump_buffer_left: float = 0.0
+var _bob_phase: float = 0.0
+var _land_squash: float = 0.0
+var _fall_speed: float = 0.0
+var _was_on_floor: bool = true
+var _base_pivot_y: float = 1.65
+
 var controls_enabled: bool = true
 var current_target: Node3D = null
 var pitch: float = -0.15
@@ -33,6 +53,7 @@ func _ready() -> void:
 	add_to_group("combatants")
 	health_comp.health_changed.connect(_on_health_changed)
 	_ensure_intent_driver()
+	_base_pivot_y = camera_pivot.position.y
 
 ## Spawn (or adopt) the Mode A pen-holder without touching the .tscn.
 func _ensure_intent_driver() -> void:
@@ -49,6 +70,12 @@ func _ensure_intent_driver() -> void:
 func reset_for_round() -> void:
 	velocity = Vector3.ZERO
 	intent.reset()
+	_coyote_left = 0.0
+	_jump_buffer_left = 0.0
+	_land_squash = 0.0
+	_fall_speed = 0.0
+	_bob_phase = 0.0
+	camera_pivot.position.y = _base_pivot_y
 	health_comp.reset()
 	combat_comp.reset()
 	cover_comp.exit_cover()
@@ -77,7 +104,9 @@ func _physics_process(delta: float) -> void:
 	var aiming: bool = intent.ads_held
 	cover_comp.set_peeking(aiming)
 
-	var target_fov: float = 56.0 if aiming else 72.0
+	var hspeed_now: float = Vector2(velocity.x, velocity.z).length()
+	var sprinting: bool = intent.sprint_held and hspeed_now > move_speed * 0.9
+	var target_fov: float = 56.0 if aiming else (78.0 if sprinting else 72.0)
 	var target_arm: float = 2.3 if aiming else 3.6
 	camera.fov = lerpf(camera.fov, target_fov, 12.0 * delta)
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, target_arm, 12.0 * delta)
@@ -101,19 +130,57 @@ func _physics_process(delta: float) -> void:
 		var speed := sprint_speed if intent.sprint_held else move_speed
 		if health_comp.is_slowed():
 			speed *= 0.55
+		# Acceleration curves: ramp toward the target velocity instead of
+		# snapping to it. Air keeps only a fraction of the control authority.
+		var control: float = air_control if not is_on_floor() else 1.0
 		if direction:
-			velocity.x = direction.x * speed
-			velocity.z = direction.z * speed
+			velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * control * delta)
+			velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * control * delta)
 		else:
-			velocity.x = move_toward(velocity.x, 0, speed)
-			velocity.z = move_toward(velocity.z, 0, speed)
+			var dec: float = deceleration * control
+			velocity.x = move_toward(velocity.x, 0.0, dec * delta)
+			velocity.z = move_toward(velocity.z, 0.0, dec * delta)
 
-		if intent.jump_pressed and is_on_floor():
+		# Coyote time + jump buffering: a jump pressed just after walking off a
+		# ledge still fires, and a jump pressed just before landing fires on
+		# touchdown — the two cheap tricks that make platforming feel fair.
+		if intent.jump_pressed:
+			_jump_buffer_left = jump_buffer_time
+		else:
+			_jump_buffer_left = maxf(_jump_buffer_left - delta, 0.0)
+		if _jump_buffer_left > 0.0 and _coyote_left > 0.0:
 			velocity.y = jump_velocity
+			_coyote_left = 0.0
+			_jump_buffer_left = 0.0
 
 	_consume_command_edges()
 	intent.reset()
+
+	if not is_on_floor():
+		_fall_speed = maxf(_fall_speed, -velocity.y)
 	move_and_slide()
+
+	# Post-move feel: coyote refresh, landing squash, speed-scaled head bob.
+	var grounded := is_on_floor()
+	if grounded:
+		if not _was_on_floor and _fall_speed > 4.0:
+			_land_squash = clampf(_fall_speed / 40.0, 0.04, 0.18)
+			# Small camera pitch kick on hard landings.
+			pitch = clampf(pitch + _land_squash * 0.35, -1.1, 0.75)
+		_coyote_left = coyote_time
+		_fall_speed = 0.0
+	else:
+		_coyote_left = maxf(_coyote_left - delta, 0.0)
+	_was_on_floor = grounded
+	_land_squash = lerpf(_land_squash, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+
+	var hspeed: float = Vector2(velocity.x, velocity.z).length()
+	if grounded and hspeed > 0.5:
+		_bob_phase += hspeed * delta * bob_frequency
+		var bob: float = sin(_bob_phase) * bob_amount * clampf(hspeed / move_speed, 0.0, 1.4)
+		camera_pivot.position.y = _base_pivot_y + bob
+	else:
+		camera_pivot.position.y = lerpf(camera_pivot.position.y, _base_pivot_y, clampf(10.0 * delta, 0.0, 1.0))
 
 ## Mouse look: the driver accumulates raw pixel motion; the pawn owns the feel
 ## (sensitivity + pitch clamp), same numbers as before the split.
@@ -138,9 +205,13 @@ func _consume_command_edges() -> void:
 		if intent.ability_pressed[i]:
 			combat_comp.try_use_ability(i, current_target, _get_aim_world_point())
 
+var _stance_scale: float = 1.0
+
 func _update_visual_stance(delta: float) -> void:
 	var target_y_scale: float = 0.65 if (cover_comp.in_cover and not cover_comp.is_peeking) else 1.0
-	visual_root.scale.y = lerpf(visual_root.scale.y, target_y_scale, clampf(12.0 * delta, 0.0, 1.0))
+	_stance_scale = lerpf(_stance_scale, target_y_scale, clampf(12.0 * delta, 0.0, 1.0))
+	# Stance and landing squash compose: crouch stays crouched, squash rides on top.
+	visual_root.scale.y = _stance_scale * (1.0 - _land_squash)
 
 func _get_aim_world_point() -> Vector3:
 	var vp := get_viewport()

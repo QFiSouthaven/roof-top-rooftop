@@ -48,13 +48,17 @@ func _physics_process(_delta: float) -> void:
 		_play(&"Run")
 	elif speed > walk_threshold:
 		_play(&"Walk")
-		_anim.speed_scale = clampf(speed / 5.0, 0.6, 1.4)
 	else:
 		_play(&"Idle")
+	# Smooth the pace so acceleration ramps read as a speeding-up gait instead
+	# of a snap. Run anim already covers sprint pace at 1.0.
+	var target_scale: float = clampf(speed / 5.0, 0.6, 1.35) if speed > walk_threshold else 1.0
+	_anim.speed_scale = lerpf(_anim.speed_scale, target_scale, clampf(8.0 * get_physics_process_delta_time(), 0.0, 1.0))
 
 
 func _play(anim_name: StringName) -> void:
 	if _current == anim_name or not _anim.has_animation(anim_name):
 		return
 	_current = anim_name
-	_anim.play(anim_name)
+	# 0.15 s crossfade between states — no popping between Idle/Walk/Run.
+	_anim.play(anim_name, -1.0, 0.15)
