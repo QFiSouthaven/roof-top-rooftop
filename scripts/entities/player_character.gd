@@ -1,18 +1,23 @@
 class_name PlayerCharacter
 extends CharacterBody3D
 
-@export var move_speed: float = 7.5
-@export var sprint_speed: float = 10.5
-@export var jump_velocity: float = 6.2
+@export var move_speed: float = 4.6
+@export var sprint_speed: float = 6.8
+@export var jump_velocity: float = 7.2
 @export var mouse_sensitivity: float = 0.0022
 
 ## Locomotion feel (build step 6 groundwork): acceleration curves instead of
 ## instant velocity, reduced air control, coyote time + jump buffering, and a
 ## subtle speed-scaled head bob. All pawn-side; the PawnIntent contract is
 ## untouched.
-@export var acceleration: float = 48.0
-@export var deceleration: float = 40.0
-@export var air_control: float = 0.35
+## Weighty inertia model (from the Tarkov-style reference notes): the velocity
+## step scales with the target speed, so every gait reaches its target in
+## roughly the same time (~0.35 s) — starts and stops read as mass, not as a
+## switch. weight_ratio scales all of it (0 = light, 1 = heavily loaded).
+@export var acceleration: float = 13.0
+@export var deceleration: float = 13.0
+@export_range(0.0, 1.0) var weight_ratio: float = 0.25
+@export var air_control: float = 0.25
 @export var coyote_time: float = 0.12
 @export var jump_buffer_time: float = 0.12
 @export var bob_amount: float = 0.035
@@ -25,6 +30,10 @@ var _land_squash: float = 0.0
 var _fall_speed: float = 0.0
 var _was_on_floor: bool = true
 var _base_pivot_y: float = 1.65
+var _shake: float = 0.0
+var _accel_pitch: float = 0.0
+var _prev_hspeed: float = 0.0
+var _camera_base_pos: Vector3 = Vector3.ZERO
 
 var controls_enabled: bool = true
 var current_target: Node3D = null
@@ -54,6 +63,8 @@ func _ready() -> void:
 	health_comp.health_changed.connect(_on_health_changed)
 	_ensure_intent_driver()
 	_base_pivot_y = camera_pivot.position.y
+	_camera_base_pos = camera.position
+	cover_comp.impact.connect(_on_cover_impact)
 
 ## Spawn (or adopt) the Mode A pen-holder without touching the .tscn.
 func _ensure_intent_driver() -> void:
@@ -75,7 +86,11 @@ func reset_for_round() -> void:
 	_land_squash = 0.0
 	_fall_speed = 0.0
 	_bob_phase = 0.0
+	_shake = 0.0
+	_accel_pitch = 0.0
+	_prev_hspeed = 0.0
 	camera_pivot.position.y = _base_pivot_y
+	camera.position = _camera_base_pos
 	health_comp.reset()
 	combat_comp.reset()
 	cover_comp.exit_cover()
@@ -106,7 +121,7 @@ func _physics_process(delta: float) -> void:
 
 	var hspeed_now: float = Vector2(velocity.x, velocity.z).length()
 	var sprinting: bool = intent.sprint_held and hspeed_now > move_speed * 0.9
-	var target_fov: float = 56.0 if aiming else (78.0 if sprinting else 72.0)
+	var target_fov: float = 56.0 if aiming else (75.0 if sprinting else 72.0)
 	var target_arm: float = 2.3 if aiming else 3.6
 	camera.fov = lerpf(camera.fov, target_fov, 12.0 * delta)
 	spring_arm.spring_length = lerpf(spring_arm.spring_length, target_arm, 12.0 * delta)
@@ -118,10 +133,12 @@ func _physics_process(delta: float) -> void:
 			combat_comp.try_primary_fire(get_muzzle_position(), _get_aim_world_point())
 
 	var input_dir := intent.move_input
+	var inertia: float = lerpf(1.0, 0.48, weight_ratio)
 	if cover_comp.in_cover:
-		var lat := cover_comp.get_cover_lateral_movement(input_dir.x, 1.0)
-		velocity.x = lat.x
-		velocity.z = lat.z
+		var lat := cover_comp.get_cover_lateral_movement(input_dir.x)
+		var lat_step: float = acceleration * inertia * maxf(cover_comp.cover_strafe_speed, 1.0) * 0.25 * delta
+		velocity.x = move_toward(velocity.x, lat.x, lat_step)
+		velocity.z = move_toward(velocity.z, lat.z, lat_step)
 		if intent.jump_pressed:
 			cover_comp.exit_cover()
 			velocity.y = jump_velocity
@@ -134,12 +151,15 @@ func _physics_process(delta: float) -> void:
 		# snapping to it. Air keeps only a fraction of the control authority.
 		var control: float = air_control if not is_on_floor() else 1.0
 		if direction:
-			velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * control * delta)
-			velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * control * delta)
+			# Time-constant ramp: step scales with target speed, so walk and
+			# sprint both settle in ~0.35 s (the notes' inertia model).
+			var step: float = acceleration * inertia * maxf(speed, 1.0) * 0.25 * control * delta
+			velocity.x = move_toward(velocity.x, direction.x * speed, step)
+			velocity.z = move_toward(velocity.z, direction.z * speed, step)
 		else:
-			var dec: float = deceleration * control
-			velocity.x = move_toward(velocity.x, 0.0, dec * delta)
-			velocity.z = move_toward(velocity.z, 0.0, dec * delta)
+			var dstep: float = deceleration * inertia * maxf(move_speed, 1.0) * 0.25 * control * delta
+			velocity.x = move_toward(velocity.x, 0.0, dstep)
+			velocity.z = move_toward(velocity.z, 0.0, dstep)
 
 		# Coyote time + jump buffering: a jump pressed just after walking off a
 		# ledge still fires, and a jump pressed just before landing fires on
@@ -182,6 +202,20 @@ func _physics_process(delta: float) -> void:
 	else:
 		camera_pivot.position.y = lerpf(camera_pivot.position.y, _base_pivot_y, clampf(10.0 * delta, 0.0, 1.0))
 
+	# Cover-impact shake: trauma-squared noise on the camera, fast decay.
+	if _shake > 0.0:
+		_shake = maxf(_shake - delta * 2.4, 0.0)
+		var s: float = _shake * _shake * 0.07
+		camera.position = _camera_base_pos + Vector3(randf_range(-s, s), randf_range(-s, s), 0.0)
+	elif camera.position != _camera_base_pos:
+		camera.position = _camera_base_pos
+
+	# Subtle camera lag: pitch lifts under launch, dips under hard braking.
+	var accel: float = (hspeed - _prev_hspeed) / maxf(delta, 0.0001)
+	_prev_hspeed = hspeed
+	_accel_pitch = lerpf(_accel_pitch, clampf(-accel * 0.0012, -0.03, 0.03), clampf(10.0 * delta, 0.0, 1.0))
+	camera_pivot.rotation.x = pitch + _accel_pitch
+
 ## Mouse look: the driver accumulates raw pixel motion; the pawn owns the feel
 ## (sensitivity + pitch clamp), same numbers as before the split.
 func _apply_look() -> void:
@@ -189,7 +223,7 @@ func _apply_look() -> void:
 		return
 	rotate_y(-intent.look_delta.x * mouse_sensitivity)
 	pitch = clampf(pitch - intent.look_delta.y * mouse_sensitivity, -1.1, 0.75)
-	camera_pivot.rotation.x = pitch
+	camera_pivot.rotation.x = pitch + _accel_pitch
 
 ## One-shot commands that used to live in _unhandled_input (cover toggle,
 ## reload, target cycle, ability bar). Consumed once per physics tick, then
@@ -231,6 +265,16 @@ func _cycle_target() -> void:
 			current_target = node
 			GameEvents.target_changed.emit(current_target)
 			return
+
+## Weight on cover entry: a slow approach stays a soft lean-in; a sprint slam
+## gets a camera shake, a squash and a hard stance snap, all speed-scaled.
+func _on_cover_impact(entry_speed: float) -> void:
+	var strength: float = clampf(entry_speed / sprint_speed, 0.0, 1.0)
+	if strength < 0.12:
+		return
+	_shake = maxf(_shake, strength)
+	_land_squash = maxf(_land_squash, strength * 0.10)
+	_stance_scale = lerpf(_stance_scale, 0.65, strength * 0.85)
 
 func _on_health_changed(_hp: float, _max: float, shield: float) -> void:
 	if shield_mesh:

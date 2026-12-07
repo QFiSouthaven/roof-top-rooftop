@@ -1,7 +1,7 @@
 class_name EnemyDuelist
 extends CharacterBody3D
 
-@export var move_speed: float = 6.2
+@export var move_speed: float = 4.6
 @export var player_path: NodePath
 
 var ai_enabled: bool = false
