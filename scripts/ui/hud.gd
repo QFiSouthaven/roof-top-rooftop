@@ -25,10 +25,18 @@ var arena_mgr: ArenaManager
 @onready var round_overlay: PanelContainer = $Root/RoundOverlay
 @onready var round_result_label: Label = $Root/RoundOverlay/VBox/ResultLabel
 @onready var action_bar: HBoxContainer = $Root/ActionBar
+@onready var crosshair: CrosshairVfx = $Root/Crosshair
+@onready var vignette: TextureRect = $Root/Vignette
 
 var cast_total: float = 0.0
 var cast_elapsed: float = 0.0
 var is_casting: bool = false
+
+# Vignette state: low-health pulse + damage flash, combined in _process.
+var _prev_hp: float = -1.0
+var _dmg_flash: float = 0.0
+var _low_hp: float = 0.0
+var _time: float = 0.0
 
 func _ready() -> void:
 	player = get_node_or_null(player_path)
@@ -39,6 +47,7 @@ func _ready() -> void:
 	GameEvents.round_finished.connect(_on_round_finished)
 	GameEvents.target_changed.connect(_on_target_changed)
 	GameEvents.cover_state_changed.connect(_on_cover_state_changed)
+	GameEvents.projectile_impacted.connect(_on_projectile_impacted)
 
 	if player:
 		player.health_comp.health_changed.connect(_on_player_hp)
@@ -47,6 +56,8 @@ func _ready() -> void:
 		player.combat_comp.cast_started.connect(_on_cast_started)
 		player.combat_comp.cast_finished.connect(_on_cast_finished)
 		player.combat_comp.cooldown_updated.connect(_on_cooldown_updated)
+		if crosshair:
+			player.combat_comp.fired.connect(crosshair.kick)
 		_build_action_bar()
 
 func _process(delta: float) -> void:
@@ -57,6 +68,20 @@ func _process(delta: float) -> void:
 	if is_casting and cast_total > 0.0:
 		cast_elapsed += delta
 		cast_bar.value = clampf((cast_elapsed / cast_total) * 100.0, 0.0, 100.0)
+
+	_update_vignette(delta)
+
+## Red edge vignette: pulses up below ~45% HP, plus a flash when hit.
+func _update_vignette(delta: float) -> void:
+	if not vignette:
+		return
+	_time += delta
+	_dmg_flash = maxf(0.0, _dmg_flash - delta * 1.2)
+	var pulse := 0.5 + 0.5 * sin(_time * 4.0)
+	var low := _low_hp * (0.22 + 0.10 * pulse)
+	var m := vignette.self_modulate
+	m.a = clampf(maxf(low, _dmg_flash), 0.0, 1.0)
+	vignette.self_modulate = m
 
 func _build_action_bar() -> void:
 	for child in action_bar.get_children():
@@ -94,6 +119,17 @@ func _on_player_hp(hp: float, max_hp: float, shield: float) -> void:
 	player_hp_bar.max_value = max_hp
 	player_hp_bar.value = hp
 	player_shield_label.text = "%d / %d" % [roundi(hp), roundi(max_hp)] + (" (+%d)" % roundi(shield) if shield > 0.0 else "")
+	# Vignette inputs: flash on damage taken, ramp below 45% HP.
+	if _prev_hp >= 0.0 and hp < _prev_hp:
+		_dmg_flash = 0.35
+	_prev_hp = hp
+	var ratio := hp / max_hp if max_hp > 0.0 else 0.0
+	_low_hp = clampf((0.45 - ratio) / 0.45, 0.0, 1.0)
+
+## Hit markers: only flash for the player's own projectiles.
+func _on_projectile_impacted(shooter: Node3D, _target: Node3D, is_crit: bool, killed: bool) -> void:
+	if shooter == player and crosshair:
+		crosshair.hit_marker(is_crit, killed)
 
 func _on_player_mana(mana: float, max_mana: float) -> void:
 	player_mana_bar.max_value = max_mana
