@@ -23,6 +23,40 @@ button-mash duel. Mode A = FPS/TPS traversal, Mode B = turn-based/mash combat.
    `4ae630f` feature-based folder structure · `04cebb5` docs (this set) · `3e499d6` MCP addon swap +
    .gitignore hardening. Pack size 60 MiB.
 
+## 2026-12-07 (later) — subagent wave: spine step 1 + VFX + dress pass 2 + characters
+
+Three parallel agents + orchestrator work, all verified together (smoke test now
+**46 checks, 0 failures** = 16 combat + 13 loadout + 17 intent):
+
+- **Build step 1 DONE — PawnIntent split**: `features/intent/pawn_intent.gd`
+  (RefCounted input contract: move_input/look_delta/jump/sprint/ads/fire/defensive/
+  reload/target_cycle/ability_pressed[6], reset()/consume()) + `TraversalInputDriver`
+  node (only node touching Input; pawn calls driver.collect() then intent.reset() —
+  possession, never freeze). Pawn refactored, exports/API unchanged, driver spawned in
+  code (no tscn edit). Gotcha found: parent _physics_process runs BEFORE child's in
+  4.7.2 and process_priority does not reorder physics — hence explicit collect().
+- **Gun VFX**: `scenes/vfx/` + `scripts/vfx/` — muzzle flash (particles+light, self-free),
+  tracer (120 m/s, per-instance material clone), bullet hole (runtime-generated decal
+  texture + sparks; Decal uses `texture_albedo`, NOT `texture`). Hooked at the single
+  fire choke point in combat_component.gd + impact in projectile.gd (raycast recovers
+  true surface point for fast projectiles). Probe-verified: 41 fire / 35 impact runs, 0 errors.
+- **Dress pass 2**: 6 more kit pieces (skylight, pipe_run, satellite_duct, hvac_duct,
+  exhaust_fan, billboard_box) + Poly Haven CC0 PBR (concrete_floor_worn_001 floor,
+  concrete_block_wall walls, world-triplanar uv because box faces have 0..1 UVs) via
+  `tools/dress_pass2.gd`. Godot 4 StandardMaterial3D property names differ from Godot 3
+  (albedo_texture/normal_texture/normal_scale).
+- **Character + rooftop spawns**: CC0 rigged soldier (`assets/models/character_soldier.glb`,
+  Idle/Walk/Run) on both pawns via `tools/add_character_models.gd` (placeholders hidden,
+  Weapon/Muzzle kept as VFX anchor) + `CharacterVisual` driver (Idle/Walk/Run from pawn
+  velocity). `tools/add_rooftop_spawns.gd` adds two 8x8x7 building-top platforms at x=±18
+  and moves PlayerSpawn/EnemySpawn onto them facing each other (user request: players
+  start on opposite building tops).
+- **INCIDENT — arena_world.tscn corruption**: the editor's confused scene state (greybox
+  content under the arena_world tab) got saved to disk and was captured in commit 389d42a.
+  Restored from 06beca3 + re-ran dressers. **Protocol learned: headless scene tools are
+  idempotent and must be the LAST writer; concurrent agents + the open editor race on
+  arena_world.tscn — after any headless scene write, reload in the editor before it saves.**
+
 ## 2026-12-07 — rooftop kit: first 3D art pass (Blender -> Godot pipeline proven)
 
 - 8 modular kit pieces generated parametrically in Blender via bpy (AC unit, water tank,
