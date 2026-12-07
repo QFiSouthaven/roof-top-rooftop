@@ -1,12 +1,13 @@
 extends SceneTree
 
-## Headless smoke test for the scene-free rules: button-mash combat (CombatEngine)
-## and loadout rules (Loadout).
+## Headless smoke test for the scene-free rules: button-mash combat (CombatEngine),
+## loadout rules (Loadout) and the PawnIntent input contract.
 ## Run:  godot_console.exe --headless --path . --script res://tests/combat_smoke_test.gd
 ## Writes res://_combat_test_out.txt and exits non-zero on failure.
 
 const CombatEngineScript := preload("res://features/combat/combat_engine.gd")
 const LoadoutScript := preload("res://features/loadouts/loadout.gd")
+const PawnIntentScript := preload("res://features/intent/pawn_intent.gd")
 const NOMAD := preload("res://resources/loadouts/classes/nomad.tres")
 const MARINE := preload("res://resources/loadouts/specs/marine.tres")
 const SPEED_1 := preload("res://resources/loadouts/talents/speed_1.tres")
@@ -21,6 +22,7 @@ func _initialize() -> void:
 	_test_ko_ends_encounter()
 	_test_exchange_cap_favour_finder()
 	_test_loadout_rules()
+	_test_pawn_intent()
 	_report()
 
 
@@ -148,6 +150,52 @@ func _test_loadout_rules() -> void:
 	# Max-rank gating: speed_1 is 1/1 now, so a spare point cannot re-pick it.
 	l.talent_points += 1
 	_check("max rank blocks re-unlock", l.can_unlock(SPEED_1), false)
+
+
+func _test_pawn_intent() -> void:
+	# Fresh intent = neutral input: nothing held, nothing pressed. This is also
+	# what Mode B leaves behind on the movement channels while it owns the pen.
+	var i = PawnIntentScript.new()
+	_check("intent fresh move", i.move_input, Vector2.ZERO)
+	_check("intent fresh look", i.look_delta, Vector2.ZERO)
+	_check("intent fresh jump", i.jump_pressed, false)
+	_check("intent fresh held", i.sprint_held or i.ads_held or i.fire_held, false)
+	_check("intent fresh edges", i.defensive_pressed or i.reload_pressed or i.target_cycle_pressed, false)
+	_check("intent fresh abilities", i.ability_pressed.has(true), false)
+
+	# Consumption round-trip: the pen-holder writes one frame of input, the
+	# consumer takes it via consume(), and the live intent returns to neutral.
+	i.move_input = Vector2(1.0, -1.0)
+	i.look_delta = Vector2(12.0, -3.0)
+	i.jump_pressed = true
+	i.sprint_held = true
+	i.ads_held = true
+	i.fire_held = true
+	i.defensive_pressed = true
+	i.reload_pressed = true
+	i.target_cycle_pressed = true
+	i.ability_pressed[2] = true
+	var frame = i.consume()
+	_check("consume move", frame.move_input, Vector2(1.0, -1.0))
+	_check("consume look", frame.look_delta, Vector2(12.0, -3.0))
+	_check("consume jump", frame.jump_pressed, true)
+	_check("consume held", frame.sprint_held and frame.ads_held and frame.fire_held, true)
+	_check("consume edges", frame.defensive_pressed and frame.reload_pressed and frame.target_cycle_pressed, true)
+	_check("consume ability slot", frame.ability_pressed[2], true)
+	_check("consume clears live", i.move_input == Vector2.ZERO and not i.jump_pressed \
+		and not i.fire_held and not i.ability_pressed.has(true), true)
+	# The snapshot is an independent copy, not a view onto the cleared live intent.
+	_check("consume snapshot independent", frame.ability_pressed.has(true), true)
+
+	# reset() alone (the pawn's per-frame path: read fields, then reset) also
+	# returns a written intent to the fresh defaults.
+	i.move_input = Vector2(0.5, 0.5)
+	i.jump_pressed = true
+	i.ability_pressed[0] = true
+	i.reset()
+	_check("reset move", i.move_input, Vector2.ZERO)
+	_check("reset edges", i.jump_pressed, false)
+	_check("reset abilities", i.ability_pressed.has(true), false)
 
 
 func _check(label: String, got, want) -> void:
