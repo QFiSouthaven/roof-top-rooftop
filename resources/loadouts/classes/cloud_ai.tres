@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/class_data.gd" id="1_cls"]
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"cloud_ai"
+display_name = "Cloud AI"
+description = "Uses network for targeted acquisition, Drones for call-in support. Off-support is consistent; main dmg is medium but accurate."
+base_health = 100.0
+base_stamina = 90.0
+base_willpower = 130.0
+base_agility = 100.0
+specs = []

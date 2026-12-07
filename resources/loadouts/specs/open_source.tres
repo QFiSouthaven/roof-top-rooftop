@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpecData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/spec_data.gd" id="1_spec"]
+
+[resource]
+script = ExtResource("1_spec")
+spec_id = &"open_source"
+display_name = "Open Source"
+parent_class_id = &"cloud_ai"
+summary = "Modular swarm telemetry and consistent off-support utility."
+speed_bonus = 0.1

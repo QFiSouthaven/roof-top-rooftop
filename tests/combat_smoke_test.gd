@@ -1,10 +1,16 @@
 extends SceneTree
 
-## Headless smoke test for the button-mash combat rules.
+## Headless smoke test for the scene-free rules: button-mash combat (CombatEngine)
+## and loadout rules (Loadout).
 ## Run:  godot_console.exe --headless --path . --script res://tests/combat_smoke_test.gd
 ## Writes res://_combat_test_out.txt and exits non-zero on failure.
 
 const CombatEngineScript := preload("res://features/combat/combat_engine.gd")
+const LoadoutScript := preload("res://features/loadouts/loadout.gd")
+const NOMAD := preload("res://resources/loadouts/classes/nomad.tres")
+const MARINE := preload("res://resources/loadouts/specs/marine.tres")
+const SPEED_1 := preload("res://resources/loadouts/talents/speed_1.tres")
+const SPEED_2 := preload("res://resources/loadouts/talents/speed_2.tres")
 
 var _lines: Array[String] = []
 var _fails := 0
@@ -14,6 +20,7 @@ func _initialize() -> void:
 	_test_damage_math_and_surprise()
 	_test_ko_ends_encounter()
 	_test_exchange_cap_favour_finder()
+	_test_loadout_rules()
 	_report()
 
 
@@ -114,6 +121,33 @@ func _test_exchange_cap_favour_finder() -> void:
 	_check("cap exchanges", e.exchange, e.max_exchanges)
 	# Nobody mashed, so both are at full health and the tie goes to the finder.
 	_check("tie goes to finder", e.winner, CombatEngineScript.PLAYER_SHOOTER)
+
+
+func _test_loadout_rules() -> void:
+	var l := LoadoutScript.new()
+	# Class bases come through untouched; spec bonuses surface in the modifier bag.
+	l.set_class(NOMAD)
+	_check("nomad base health", l.base_stats()[&"health"], 115.0)
+	l.set_spec(MARINE)
+	_check("marine dmg bonus", l.combat_modifiers()[&"dmg_bonus"], 0.15)
+	# No points yet: nothing can be unlocked.
+	_check("no points no unlock", l.can_unlock(SPEED_1), false)
+	# Level 2 grants exactly one point; curve is 100 then 125.
+	_check("xp levels gained", l.add_xp(100), 1)
+	_check("xp next threshold", l.xp_to_next, 125)
+	_check("xp point granted", l.talent_points, 1)
+	# Prereq gating: speed_2 needs speed_1 first.
+	_check("prereq blocks speed_2", l.can_unlock(SPEED_2), false)
+	_check("unlock speed_1", l.unlock(SPEED_1), true)
+	_check("miss after speed_1", l.combat_modifiers()[&"miss_chance"], 0.05)
+	_check("points spent", l.talent_points, 0)
+	# Level 3: the new point unlocks the now-unblocked tier-2 node.
+	l.add_xp(125)
+	_check("unlock speed_2 after prereq", l.unlock(SPEED_2), true)
+	_check("miss stacks per node", l.combat_modifiers()[&"miss_chance"], 0.10)
+	# Max-rank gating: speed_1 is 1/1 now, so a spare point cannot re-pick it.
+	l.talent_points += 1
+	_check("max rank blocks re-unlock", l.can_unlock(SPEED_1), false)
 
 
 func _check(label: String, got, want) -> void:

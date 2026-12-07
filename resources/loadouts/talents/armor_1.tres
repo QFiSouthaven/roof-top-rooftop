@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentNodeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/talent_node_data.gd" id="1_tal"]
+
+[resource]
+script = ExtResource("1_tal")
+node_id = &"armor_1"
+title = "Padded Gear"
+column = 2
+tier = 1
+prerequisite_id = &""
+max_rank = 1
+effect_tag = &"slow"
+value_per_rank = 0.05

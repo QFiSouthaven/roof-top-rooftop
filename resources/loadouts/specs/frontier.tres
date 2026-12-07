@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpecData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/spec_data.gd" id="1_spec"]
+
+[resource]
+script = ExtResource("1_spec")
+spec_id = &"frontier"
+display_name = "Frontier"
+parent_class_id = &"cloud_ai"
+summary = "Long-range network target acquisition and offensive drone strikes."
+dmg_bonus = 0.1

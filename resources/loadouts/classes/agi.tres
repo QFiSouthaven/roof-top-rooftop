@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/class_data.gd" id="1_cls"]
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"agi"
+display_name = "AGI"
+description = "Has a real physical Bot alongside that takes reduced dmg while autonomously healing the player on stack and global CD as well as itself."
+base_health = 105.0
+base_stamina = 100.0
+base_willpower = 120.0
+base_agility = 95.0
+specs = []

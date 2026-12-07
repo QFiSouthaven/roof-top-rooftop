@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/class_data.gd" id="1_cls"]
+
+[resource]
+script = ExtResource("1_cls")
+class_id = &"nomad"
+display_name = "Nomad"
+description = "Hates AI, wiser than any computer, does everything on their own. Builds quicker (breaks quicker), hits harder (tires faster). Burst dmg."
+base_health = 115.0
+base_stamina = 120.0
+base_willpower = 85.0
+base_agility = 110.0
+specs = []

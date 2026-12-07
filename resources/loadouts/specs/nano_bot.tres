@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpecData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/spec_data.gd" id="1_spec"]
+
+[resource]
+script = ExtResource("1_spec")
+spec_id = &"nano_bot"
+display_name = "Nano Bot"
+parent_class_id = &"agi"
+summary = "Damage-mitigating physical bot with self-repair and micro-swarm support."
+speed_bonus = 0.1

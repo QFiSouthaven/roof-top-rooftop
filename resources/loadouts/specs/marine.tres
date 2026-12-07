@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SpecData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/loadouts/spec_data.gd" id="1_spec"]
+
+[resource]
+script = ExtResource("1_spec")
+spec_id = &"marine"
+display_name = "Marine"
+parent_class_id = &"nomad"
+summary = "Relentless solo burst damage at high stamina cost."
+dmg_bonus = 0.15
