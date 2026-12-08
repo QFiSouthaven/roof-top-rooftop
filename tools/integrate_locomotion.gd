@@ -14,7 +14,7 @@ const SOLDIER := "res://assets/models/character_soldier.glb"
 const OUT := "res://assets/animations/retargeted_loco.tres"
 
 const MAP := {
-	"walk_backward.fbx": "Walk_B",
+	"walk_backward_rifle.fbx": "Walk_B",
 	"walk_strafe_left.fbx": "Walk_L",
 	"walk_strafe_right.fbx": "Walk_R",
 	"run_backward.fbx": "Run_B",
@@ -55,6 +55,13 @@ func _run() -> void:
 		sinst.free()
 		return
 	print("soldier prefix: '%s'  bones: %d" % [prefix, bones.size()])
+	# The GLB's Hips rest carries the exporter's axis bake (-90 X, 180 Y) while
+	# the Mixamo FBX rest is ~identity; copying root keys across unrotated laid
+	# the whole body flat. Capture the rest transform to map root keys per clip.
+	var hips_rest := Transform3D.IDENTITY
+	var hbi := sskel.find_bone("mixamorig_Hips")
+	if hbi >= 0:
+		hips_rest = sskel.get_bone_rest(hbi)
 	sinst.free()
 
 	# 2. Retarget each source clip.
@@ -72,6 +79,15 @@ func _run() -> void:
 			sinst2.free()
 			continue
 		var src: Animation = src_player.get_animation(src_player.get_animation_list()[0])
+		var fskel := _find(sinst2, "Skeleton3D") as Skeleton3D
+		var root_xform := Transform3D.IDENTITY
+		var src_rest_q := Quaternion.IDENTITY
+		if fskel != null:
+			var fbi := fskel.find_bone("mixamorig_Hips")
+			if fbi >= 0:
+				var src_rest: Transform3D = fskel.get_bone_rest(fbi)
+				root_xform = hips_rest * src_rest.inverse()
+				src_rest_q = src_rest.basis.get_rotation_quaternion()
 		var dst := Animation.new()
 		dst.length = src.length
 		dst.loop_mode = Animation.LOOP_LINEAR
@@ -87,6 +103,8 @@ func _run() -> void:
 			src.copy_track(ti, dst)
 			var tidx: int = dst.get_track_count() - 1
 			dst.track_set_path(tidx, prefix + ":" + bone)
+			if bone == "mixamorig_Hips":
+				_map_root_track(dst, tidx, root_xform, src_rest_q, hips_rest.basis.get_rotation_quaternion())
 			kept += 1
 		lib.add_animation(MAP[fname], dst)
 		print("%s -> %s: len=%.3f kept=%d dropped=%d" % [fname, MAP[fname], dst.length, kept, dropped])
@@ -100,6 +118,43 @@ func _run() -> void:
 
 	# 3. Loop-length report: design speed sanity (stride/loop).
 	print("design-speed notes: run set loops ~0.63-0.73s, walk set ~1.4-1.47s")
+
+
+## Maps the root bone's keys from FBX rest space into the soldier's rest space
+## (fixes the body lying flat), and strips the baked root-motion drift from the
+## position track so the model stays planted on the pawn (the pawn provides
+## movement; the clip keeps only the in-place bob).
+func _map_root_track(dst: Animation, tidx: int, xform: Transform3D, src_rest_q: Quaternion, tgt_rest_q: Quaternion) -> void:
+	if dst.track_get_type(tidx) == Animation.TYPE_ROTATION_3D:
+		# The FBX keys live in the importer's world frame, not the rest frame,
+		# so a rest-to-rest offset still left the body flat. Anchor instead on
+		# the clip's most neutral hips key and rotate it onto the soldier's
+		# hips rest; the same constant then upright-ifies every key.
+		var best := Quaternion.IDENTITY
+		var best_dot := -2.0
+		for k in dst.track_get_key_count(tidx):
+			var qn: Quaternion = dst.track_get_key_value(tidx, k)
+			var d: float = absf(qn.dot(src_rest_q))
+			if d > best_dot:
+				best_dot = d
+				best = qn
+		var offq: Quaternion = tgt_rest_q * best.inverse()
+		for k in dst.track_get_key_count(tidx):
+			var q: Quaternion = dst.track_get_key_value(tidx, k)
+			dst.track_set_key_value(tidx, k, offq * q)
+	elif dst.track_get_type(tidx) == Animation.TYPE_POSITION_3D:
+		var n: int = dst.track_get_key_count(tidx)
+		var vals: Array[Vector3] = []
+		for k in n:
+			vals.append(xform * (dst.track_get_key_value(tidx, k) as Vector3))
+		if n > 1:
+			var drift: Vector3 = vals[n - 1] - vals[0]
+			var tlast: float = maxf(dst.track_get_key_time(tidx, n - 1), 0.0001)
+			for k in n:
+				var frac: float = dst.track_get_key_time(tidx, k) / tlast
+				dst.track_set_key_value(tidx, k, vals[k] - drift * frac)
+		else:
+			dst.track_set_key_value(tidx, 0, vals[0])
 
 
 func _find(n: Node, cls: String) -> Node:
