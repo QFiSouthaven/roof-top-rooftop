@@ -1,7 +1,7 @@
 class_name EnemyDuelist
 extends CharacterBody3D
 
-@export var move_speed: float = 4.6
+@export var move_speed: float = 5.8
 @export var player_path: NodePath
 
 var ai_enabled: bool = false
@@ -104,6 +104,8 @@ func _move_ai(_delta: float, to_player: Vector3) -> void:
 		velocity.z = move_vec.z * speed
 
 func _combat_ai() -> void:
+	if GameSettings.bot_passive:
+		return
 	if cover_comp.in_cover and not cover_comp.is_peeking:
 		return
 	var aim := player.global_position + Vector3(randf_range(-0.4, 0.4), 1.2, randf_range(-0.4, 0.4))
