@@ -20,13 +20,13 @@ extends Node
 ## for this CC0 rig (loops: Walk 1.03s, Run 0.70s); with pawn speeds retuned
 ## to 4.6/6.8 the match stays near 1.0 where small errors are invisible.
 @export var walk_design_speed: float = 2.2
-@export var run_design_speed: float = 5.0
+@export var run_design_speed: float = 4.5
 ## Design speeds for the directional side/back clips — their cycles cover less
 ## ground per loop than the forward gaits (loops: walk set ~1.4s, run ~0.7s).
-@export var side_back_walk_design: float = 1.6
-@export var side_back_run_design: float = 4.3
+@export var side_back_walk_design: float = 2.0
+@export var side_back_run_design: float = 4.5
 ## Speed at which the lean reaches its maximum.
-@export var lean_ref_speed: float = 6.8
+@export var lean_ref_speed: float = 8.0
 @export var max_strafe_lean: float = 0.14   # rad, ~8 deg
 @export var max_forward_lean: float = 0.10  # rad, ~6 deg
 
@@ -49,8 +49,21 @@ func _ready() -> void:
 		_model_base_rot = _model.rotation
 	if _anim != null:
 		_ensure_loco_library()
+		_force_loop_all()
 	if _anim != null and _anim.has_animation(&"Idle"):
 		_play(&"Idle")
+
+
+## The soldier GLB imports Idle/Walk/Run with loop_mode NONE, so a forward
+## sprint froze on the last frame while the body kept moving (the "glide").
+## Force-loop every clip this driver plays; idempotent, and it fixes the
+## shared GLB resources for the enemy rig too. The retargeted Loco clips
+## already loop.
+func _force_loop_all() -> void:
+	for a in _anim.get_animation_list():
+		var an: Animation = _anim.get_animation(a)
+		if an.loop_mode == Animation.LOOP_NONE:
+			an.loop_mode = Animation.LOOP_LINEAR
 
 
 ## Registers the retargeted directional clips (tools/integrate_locomotion.gd)
@@ -103,20 +116,23 @@ func _physics_process(_delta: float) -> void:
 	var delta: float = get_physics_process_delta_time()
 	var speed: float = Vector2(_pawn.velocity.x, _pawn.velocity.z).length()
 	var design: float = walk_design_speed
+	var mult: float = GameSettings.anim_walk_mult
 	if speed > walk_threshold:
 		var band: String = "Run" if speed > run_threshold else "Walk"
 		var clip := _directional_clip(band)
 		var forward: bool = _dir_last == "F"
 		if band == "Run":
 			design = run_design_speed if forward else side_back_run_design
+			mult = GameSettings.anim_run_mult if forward else _sideback_mult(band)
 		else:
 			design = walk_design_speed if forward else side_back_walk_design
+			mult = GameSettings.anim_walk_mult if forward else _sideback_mult(band)
 		_play(clip)
 	else:
 		_play(&"Idle")
 	# Foot-speed match: cycle rate tracks ground speed / design speed, so the
 	# feet cover the same distance the body actually travels at any gait.
-	var target_scale: float = clampf(speed / design, 0.55, 2.2) if speed > walk_threshold else 1.0
+	var target_scale: float = clampf(speed / design * mult, 0.1, 20.0) if speed > walk_threshold else 1.0
 	_anim.speed_scale = lerpf(_anim.speed_scale, target_scale, clampf(10.0 * delta, 0.0, 1.0))
 	_update_lean(delta)
 
@@ -147,6 +163,18 @@ func _directional_clip(band: String) -> StringName:
 		return candidate
 	_dir_last = "F"
 	return StringName(band)
+
+
+## Per-direction multiplier for the retargeted side/back clips, keyed by the
+## direction _directional_clip just picked (pause-menu tunable per family).
+func _sideback_mult(band: String) -> float:
+	match _dir_last:
+		"L":
+			return GameSettings.anim_walk_l if band == "Walk" else GameSettings.anim_run_l
+		"R":
+			return GameSettings.anim_walk_r if band == "Walk" else GameSettings.anim_run_r
+		_:
+			return GameSettings.anim_back
 
 
 ## Velocity-driven lean: roll into a strafe, pitch forward with speed. The

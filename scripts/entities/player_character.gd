@@ -1,8 +1,6 @@
 class_name PlayerCharacter
 extends CharacterBody3D
 
-@export var move_speed: float = 4.6
-@export var sprint_speed: float = 6.8
 @export var jump_velocity: float = 7.2
 @export var mouse_sensitivity: float = 0.0022
 
@@ -120,7 +118,7 @@ func _physics_process(delta: float) -> void:
 	cover_comp.set_peeking(aiming)
 
 	var hspeed_now: float = Vector2(velocity.x, velocity.z).length()
-	var sprinting: bool = intent.sprint_held and hspeed_now > move_speed * 0.9
+	var sprinting: bool = intent.sprint_held and hspeed_now > GameSettings.walk_speed * 0.9
 	var target_fov: float = 56.0 if aiming else (75.0 if sprinting else 72.0)
 	var target_arm: float = 2.3 if aiming else 3.6
 	camera.fov = lerpf(camera.fov, target_fov, 12.0 * delta)
@@ -144,7 +142,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 	else:
 		var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-		var speed := sprint_speed if intent.sprint_held else move_speed
+		var speed := GameSettings.sprint_speed if intent.sprint_held else GameSettings.walk_speed
 		if health_comp.is_slowed():
 			speed *= 0.55
 		# Acceleration curves: ramp toward the target velocity instead of
@@ -157,7 +155,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, direction.x * speed, step)
 			velocity.z = move_toward(velocity.z, direction.z * speed, step)
 		else:
-			var dstep: float = deceleration * inertia * maxf(move_speed, 1.0) * 0.25 * control * delta
+			var dstep: float = deceleration * inertia * maxf(GameSettings.walk_speed, 1.0) * 0.25 * control * delta
 			velocity.x = move_toward(velocity.x, 0.0, dstep)
 			velocity.z = move_toward(velocity.z, 0.0, dstep)
 
@@ -197,7 +195,7 @@ func _physics_process(delta: float) -> void:
 	var hspeed: float = Vector2(velocity.x, velocity.z).length()
 	if grounded and hspeed > 0.5:
 		_bob_phase += hspeed * delta * bob_frequency
-		var bob: float = sin(_bob_phase) * bob_amount * clampf(hspeed / move_speed, 0.0, 1.4)
+		var bob: float = sin(_bob_phase) * bob_amount * clampf(hspeed / GameSettings.walk_speed, 0.0, 1.4)
 		camera_pivot.position.y = _base_pivot_y + bob
 	else:
 		camera_pivot.position.y = lerpf(camera_pivot.position.y, _base_pivot_y, clampf(10.0 * delta, 0.0, 1.0))
@@ -269,7 +267,7 @@ func _cycle_target() -> void:
 ## Weight on cover entry: a slow approach stays a soft lean-in; a sprint slam
 ## gets a camera shake, a squash and a hard stance snap, all speed-scaled.
 func _on_cover_impact(entry_speed: float) -> void:
-	var strength: float = clampf(entry_speed / sprint_speed, 0.0, 1.0)
+	var strength: float = clampf(entry_speed / GameSettings.sprint_speed, 0.0, 1.0)
 	if strength < 0.12:
 		return
 	_shake = maxf(_shake, strength)

@@ -3,7 +3,7 @@ extends Node
 
 @export var cover_detect_radius: float = 2.6
 @export var snap_speed: float = 14.0
-@export var cover_strafe_speed: float = 3.6
+@export var cover_strafe_speed: float = 4.2
 
 ## Emitted on enter_cover with the speed (m/s) the pawn arrived at the wall
 ## with. Presentation hook: the pawn turns this into squash/shake weight.

@@ -792,7 +792,7 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18, 
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 16)
 
 [node name="EnemyDuelist" parent="." unique_id=892688562 instance=ExtResource("5_en")]
-transform = Transform3D(0.961736, 0, 0.27397814, 0.015604769, 0.99837667, -0.05477688, -0.2735334, 0.05695627, 0.9601748, -0.26278353, -0.04757683, -17.125969)
+transform = Transform3D(-0.9976378, 0.011881046, -0.06765897, 0.013192452, 0.99973285, -0.018968888, 0.067415476, -0.019816685, -0.9975282, -0.2636708, -0.043919966, -16.696571)
 player_path = NodePath("../PlayerCharacter")
 
 [node name="HUD" parent="." unique_id=1808073907 instance=ExtResource("6_hud")]
@@ -1018,3 +1018,5 @@ mesh = SubResource("BoxMesh_27y13")
 
 [node name="@CollisionShape3D@5" type="CollisionShape3D" parent="RooftopBuildings/BuildingEast" unique_id=1421602940]
 shape = SubResource("BoxShape3D_r2fh2")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=421043121]

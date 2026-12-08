@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3]
+﻿[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pm"]
 
@@ -13,31 +13,197 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -100.0
-offset_right = 150.0
-offset_bottom = 100.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="CenterPanel"]
+[node name="Margin" type="MarginContainer" parent="CenterPanel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="CenterPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Title" type="Label" parent="CenterPanel/VBox"]
+[node name="Title" type="Label" parent="CenterPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "PAUSED"
 horizontal_alignment = 1
 
-[node name="ResumeBtn" type="Button" parent="CenterPanel/VBox"]
+[node name="MoveHeader" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.75, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "MOVEMENT"
+horizontal_alignment = 1
+
+[node name="WalkSpeedLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Walk Speed: 5.8 m/s"
+horizontal_alignment = 1
+
+[node name="WalkSpeedSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 2.0
+max_value = 10.0
+step = 0.1
+value = 5.8
+
+[node name="RunSpeedLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Run Speed: 8.0 m/s"
+horizontal_alignment = 1
+
+[node name="RunSpeedSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 4.0
+max_value = 20.0
+step = 0.1
+value = 8.0
+
+[node name="AnimHeader" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.75, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "ANIMATION SPEED"
+horizontal_alignment = 1
+
+[node name="WalkAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Walk Anim: 1.00x"
+horizontal_alignment = 1
+
+[node name="WalkAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 1.0
+
+[node name="RunAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Run Anim: 1.00x"
+horizontal_alignment = 1
+
+[node name="RunAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 1.0
+
+[node name="WalkLAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Strafe L Walk: 12.00x"
+horizontal_alignment = 1
+
+[node name="WalkLAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 12.0
+
+[node name="WalkRAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Strafe R Walk: 12.00x"
+horizontal_alignment = 1
+
+[node name="WalkRAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 12.0
+
+[node name="RunLAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Strafe L Run: 12.00x"
+horizontal_alignment = 1
+
+[node name="RunLAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 12.0
+
+[node name="RunRAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Strafe R Run: 12.00x"
+horizontal_alignment = 1
+
+[node name="RunRAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 12.0
+
+[node name="BackAnimLabel" type="Label" parent="CenterPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Backward: 12.00x"
+horizontal_alignment = 1
+
+[node name="BackAnimSlider" type="HSlider" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.1
+max_value = 20.0
+step = 0.05
+value = 12.0
+
+[node name="Spacer" type="Control" parent="CenterPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+
+[node name="ResumeBtn" type="Button" parent="CenterPanel/Margin/VBox"]
 layout_mode = 2
 text = "Resume Duel"
 
-[node name="QuitBtn" type="Button" parent="CenterPanel/VBox"]
+[node name="QuitBtn" type="Button" parent="CenterPanel/Margin/VBox"]
 layout_mode = 2
 text = "Quit to Windows"
 
-[connection signal="pressed" from="CenterPanel/VBox/ResumeBtn" to="." method="_on_resume_pressed"]
-[connection signal="pressed" from="CenterPanel/VBox/QuitBtn" to="." method="_on_quit_pressed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/WalkSpeedSlider" to="." method="_on_walk_speed_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/RunSpeedSlider" to="." method="_on_run_speed_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/WalkAnimSlider" to="." method="_on_walk_anim_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/RunAnimSlider" to="." method="_on_run_anim_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/WalkLAnimSlider" to="." method="_on_walk_l_anim_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/WalkRAnimSlider" to="." method="_on_walk_r_anim_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/RunLAnimSlider" to="." method="_on_run_l_anim_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/RunRAnimSlider" to="." method="_on_run_r_anim_changed"]
+[connection signal="value_changed" from="CenterPanel/Margin/VBox/BackAnimSlider" to="." method="_on_back_anim_changed"]
+[connection signal="pressed" from="CenterPanel/Margin/VBox/ResumeBtn" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="CenterPanel/Margin/VBox/QuitBtn" to="." method="_on_quit_pressed"]
+
